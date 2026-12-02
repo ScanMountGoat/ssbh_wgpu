@@ -5,9 +5,9 @@ use ssbh_data::prelude::*;
 use ssbh_wgpu::{
     animation::camera::animate_camera, camera::frame_models_translation_rotation,
     load_model_folders, load_render_models, next_frame, swing::SwingPrc, BoneNameRenderer,
-    CameraTransforms, DebugMode, ModelFolder, ModelRenderOptions, NutexbFile, RenderModel,
-    RenderSettings, SharedRenderData, SkinningSettings, SsbhRenderer, TransitionMaterial,
-    REQUIRED_FEATURES, REQUIRED_LIMITS,
+    CameraTransforms, DebugMode, MaterialType, ModelFolder, ModelRenderOptions, NutexbFile,
+    RenderModel, RenderSettings, SharedRenderData, SkinningSettings, SsbhRenderer,
+    TransitionMaterial, REQUIRED_FEATURES, REQUIRED_LIMITS,
 };
 use std::{
     collections::HashSet,
@@ -15,15 +15,12 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
+use strum::IntoEnumIterator;
 use tracing::level_filters::LevelFilter;
 use tracing_subscriber::{layer::SubscriberExt, Layer};
 use winit::{
-    application::ApplicationHandler,
-    dpi::PhysicalPosition,
-    event::*,
-    event_loop::EventLoop,
-    keyboard::{KeyCode, NamedKey},
-    window::Window,
+    application::ApplicationHandler, dpi::PhysicalPosition, event::*, event_loop::EventLoop,
+    keyboard::NamedKey, window::Window,
 };
 
 const FOV_Y: f32 = 0.5;
@@ -342,27 +339,6 @@ impl State {
                 true
             }
             WindowEvent::KeyboardInput { event, .. } => {
-                match &event.physical_key {
-                    // TODO: Support keyboards without a numpad.
-                    winit::keyboard::PhysicalKey::Code(code) => match code {
-                        // TODO: Add more steps?
-                        KeyCode::Numpad0 => self.render_settings.transition_factor = 0.0,
-                        KeyCode::Numpad1 => self.render_settings.transition_factor = 1.0 / 3.0,
-                        KeyCode::Numpad2 => self.render_settings.transition_factor = 2.0 / 3.0,
-                        KeyCode::Numpad3 => self.render_settings.transition_factor = 1.0,
-                        KeyCode::Numpad4 => {
-                            self.render_settings.transition_material = TransitionMaterial::Ink
-                        }
-                        KeyCode::Numpad5 => {
-                            self.render_settings.transition_material = TransitionMaterial::MetalBox
-                        }
-                        KeyCode::Numpad6 => {
-                            self.render_settings.transition_material = TransitionMaterial::Gold
-                        }
-                        _ => (),
-                    },
-                    winit::keyboard::PhysicalKey::Unidentified(_) => todo!(),
-                }
                 match &event.logical_key {
                     winit::keyboard::Key::Named(named) => match named {
                         NamedKey::ArrowUp => self.translation_xyz.z += 10.0,
@@ -373,43 +349,70 @@ impl State {
                         _ => (),
                     },
                     winit::keyboard::Key::Character(c) => match c.as_str() {
-                        "1" => self.render_settings.debug_mode = DebugMode::Shaded,
-                        "2" => self.render_settings.debug_mode = DebugMode::ColorSet1,
-                        "3" => self.render_settings.debug_mode = DebugMode::ColorSet2,
-                        "4" => self.render_settings.debug_mode = DebugMode::ColorSet3,
-                        "5" => self.render_settings.debug_mode = DebugMode::ColorSet4,
-                        "6" => self.render_settings.debug_mode = DebugMode::ColorSet5,
-                        "7" => self.render_settings.debug_mode = DebugMode::ColorSet6,
-                        "8" => self.render_settings.debug_mode = DebugMode::ColorSet7,
-                        "q" => self.render_settings.debug_mode = DebugMode::Texture0,
-                        "w" => self.render_settings.debug_mode = DebugMode::Texture1,
-                        "e" => self.render_settings.debug_mode = DebugMode::Texture2,
-                        "r" => self.render_settings.debug_mode = DebugMode::Texture3,
-                        "t" => self.render_settings.debug_mode = DebugMode::Texture4,
-                        "y" => self.render_settings.debug_mode = DebugMode::Texture5,
-                        "u" => self.render_settings.debug_mode = DebugMode::Texture6,
-                        "i" => self.render_settings.debug_mode = DebugMode::Texture7,
-                        "o" => self.render_settings.debug_mode = DebugMode::Texture8,
-                        "p" => self.render_settings.debug_mode = DebugMode::Texture9,
-                        "a" => self.render_settings.debug_mode = DebugMode::Texture10,
-                        "s" => self.render_settings.debug_mode = DebugMode::Texture11,
-                        "d" => self.render_settings.debug_mode = DebugMode::Texture12,
-                        "f" => self.render_settings.debug_mode = DebugMode::Texture13,
-                        "g" => self.render_settings.debug_mode = DebugMode::Texture14,
-                        "h" => self.render_settings.debug_mode = DebugMode::Texture16,
-                        "j" => self.render_settings.debug_mode = DebugMode::Position0,
-                        "k" => self.render_settings.debug_mode = DebugMode::Normal0,
-                        "l" => self.render_settings.debug_mode = DebugMode::Tangent0,
-                        "z" => self.render_settings.debug_mode = DebugMode::Map1,
-                        "x" => self.render_settings.debug_mode = DebugMode::Bake1,
-                        "c" => self.render_settings.debug_mode = DebugMode::UvSet,
-                        "v" => self.render_settings.debug_mode = DebugMode::UvSet1,
-                        "b" => self.render_settings.debug_mode = DebugMode::UvSet2,
-                        "n" => self.render_settings.debug_mode = DebugMode::Basic,
-                        "m" => self.render_settings.debug_mode = DebugMode::Normals,
-                        "," => self.render_settings.debug_mode = DebugMode::Bitangents,
-                        "." => self.render_settings.debug_mode = DebugMode::Unlit,
-                        "/" => self.render_settings.debug_mode = DebugMode::ShaderComplexity,
+                        "[" => {
+                            if let Some(previous_mode) = DebugMode::iter()
+                                .into_iter()
+                                .take_while(|m| *m != self.render_settings.debug_mode)
+                                .last()
+                            {
+                                if !event.repeat && event.state.is_pressed() {
+                                    self.render_settings.debug_mode = previous_mode;
+                                    self.set_window_title();
+                                }
+                            }
+                        }
+                        "]" => {
+                            if let Some(next_mode) = DebugMode::iter()
+                                .into_iter()
+                                .skip_while(|m| *m != self.render_settings.debug_mode)
+                                .nth(1)
+                            {
+                                if !event.repeat && event.state.is_pressed() {
+                                    self.render_settings.debug_mode = next_mode;
+                                    self.set_window_title();
+                                }
+                            }
+                        }
+                        "1" => {
+                            self.render_settings.material_type = MaterialType::Model;
+                            self.set_window_title();
+                        }
+                        "2" => {
+                            self.render_settings.material_type = MaterialType::Ditto;
+                            self.set_window_title();
+                        }
+                        "3" => {
+                            self.render_settings.material_type = MaterialType::Light;
+                            self.set_window_title();
+                        }
+                        "4" => {
+                            self.render_settings.material_type = MaterialType::Dark;
+                            self.set_window_title();
+                        }
+                        "5" => {
+                            self.render_settings.transition_material = TransitionMaterial::Ink;
+                            self.set_window_title();
+                        }
+                        "6" => {
+                            self.render_settings.transition_material = TransitionMaterial::MetalBox;
+                            self.set_window_title();
+                        }
+                        "7" => {
+                            self.render_settings.transition_material = TransitionMaterial::Gold;
+                            self.set_window_title();
+                        }
+                        "8" => {
+                            self.render_settings.transition_factor = 0.0;
+                            self.set_window_title();
+                        }
+                        "9" => {
+                            self.render_settings.transition_factor = 0.5;
+                            self.set_window_title();
+                        }
+                        "0" => {
+                            self.render_settings.transition_factor = 1.0;
+                            self.set_window_title();
+                        }
                         _ => (),
                     },
                     winit::keyboard::Key::Unidentified(_) => (),
@@ -573,6 +576,18 @@ impl State {
         // Actually draw the frame.
         self.queue.present(output);
     }
+
+    fn set_window_title(&self) {
+        let title = format!(
+            "ssbh_wgpu_viewer {} - {} {} {} {}",
+            env!("CARGO_PKG_VERSION"),
+            self.render_settings.material_type,
+            self.render_settings.debug_mode,
+            self.render_settings.transition_material,
+            self.render_settings.transition_factor
+        );
+        self.window.set_title(&title);
+    }
 }
 
 struct App {
@@ -587,10 +602,16 @@ impl ApplicationHandler<()> for App {
         }
 
         let window = event_loop
-            .create_window(Window::default_attributes().with_title("ssbh_wgpu_viewer"))
+            .create_window(
+                Window::default_attributes()
+                    .with_title(concat!("ssbh_wgpu_viewer ", env!("CARGO_PKG_VERSION"))),
+            )
             .unwrap();
 
         self.state = State::new(window, &self.cli, event_loop).ok();
+        if let Some(state) = &self.state {
+            state.set_window_title();
+        }
     }
 
     fn window_event(

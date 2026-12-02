@@ -14,3 +14,4 @@ ssbh_wgpu = { path = "../ssbh_wgpu" }
 ssbh_data = { workspace = true, features = ["strum"] }
 clap = { workspace = true, features = ["derive"] }
 anyhow.workspace = true
+strum.workspace = true
