@@ -707,7 +707,7 @@ fn main() -> anyhow::Result<()> {
         tracing_subscriber::fmt::layer()
             .without_time()
             .with_ansi(std::io::stdout().is_terminal())
-            .with_filter(LevelFilter::WARN),
+            .with_filter(LevelFilter::INFO),
     );
     tracing::subscriber::set_global_default(subscriber).unwrap();
 
