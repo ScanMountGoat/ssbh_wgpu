@@ -16,8 +16,15 @@ impl ShaderDatabase {
     }
 
     /// Get the shader with the specified `shader_label` while ignoring tags like `"_opaque"`.
-    pub fn get(&self, shader_label: &str) -> Option<&ShaderProgram> {
+    pub fn get(&self, shader_label: &str) -> Option<ShaderProgram> {
         self.0.get_shader(shader_label.get(..24).unwrap_or(""))
+    }
+
+    /// Get the shader with the specified `shader_label` while ignoring tags like `"_opaque"`
+    /// with the shader code ignored for efficiency.
+    pub fn get_no_exprs(&self, shader_label: &str) -> Option<ShaderProgram> {
+        self.0
+            .get_shader_no_exprs(shader_label.get(..24).unwrap_or(""))
     }
 }
 

@@ -668,7 +668,7 @@ impl RenderModel {
                 && material.shader_label.ends_with(pass)
             {
                 // TODO: Does the invalid shader pipeline take priority?
-                if let Some(program) = shader_database.get(&material.shader_label) {
+                if let Some(program) = shader_database.get_no_exprs(&material.shader_label) {
                     if program.has_required_attributes(&mesh.attribute_names) {
                         let pipeline_key = pipeline_key(mesh, material_type);
                         // TODO: Don't assume the pipeline exists?

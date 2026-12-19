@@ -220,7 +220,7 @@ pub fn per_material(material: &MatlEntryData, database: &ShaderDatabase) -> PerM
     let mut has_boolean = [glam::UVec4::ZERO; 20];
     let mut has_float = [glam::UVec4::ZERO; 20];
     let mut has_vector = [glam::UVec4::ZERO; 64];
-    if let Some(program) = database.get(&material.shader_label) {
+    if let Some(program) = database.get_no_exprs(&material.shader_label) {
         for param_name in &program.parameters {
             // TODO: This is redundant to split twice.
             let (param, _) = split_param(param_name);
@@ -239,9 +239,9 @@ pub fn per_material(material: &MatlEntryData, database: &ShaderDatabase) -> PerM
         }
     }
 
-    let program = database.get(&material.shader_label);
+    let program = database.get_no_exprs(&material.shader_label);
 
-    let (has_color_set1234, has_color_set567) = if let Some(program) = program {
+    let (has_color_set1234, has_color_set567) = if let Some(program) = &program {
         (
             glam::UVec4::new(
                 program.has_attribute("colorSet1") as u32,
@@ -261,6 +261,7 @@ pub fn per_material(material: &MatlEntryData, database: &ShaderDatabase) -> PerM
     };
 
     let shader_settings = program
+        .as_ref()
         .map(|program| {
             glam::UVec4::new(
                 program.discard as u32,
@@ -272,6 +273,7 @@ pub fn per_material(material: &MatlEntryData, database: &ShaderDatabase) -> PerM
         .unwrap_or_default();
 
     let lighting_settings = program
+        .as_ref()
         .map(|program| {
             glam::UVec4::new(
                 program.lighting as u32,

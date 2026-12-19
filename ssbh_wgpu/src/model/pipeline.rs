@@ -114,7 +114,7 @@ pub fn pipeline(
     })];
 
     if let Some(program) = shared_data.database.get(&key.shader_label) {
-        let module = compile_generated_module(device, &key.shader_label, program);
+        let module = compile_generated_module(device, &key.shader_label, &program);
 
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(&key.shader_label),
@@ -368,7 +368,7 @@ pub fn material_mask_pipeline(
     shader_label: &str,
 ) -> wgpu::RenderPipeline {
     if let Some(program) = shared_data.database.get(shader_label) {
-        let module = compile_generated_module(device, shader_label, program);
+        let module = compile_generated_module(device, shader_label, &program);
 
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Model Selected Material"),
