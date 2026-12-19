@@ -1,23 +1,23 @@
 use crate::{
+    CameraTransforms, ModelFolder, QueueExt, RenderSettings, ShaderDatabase, SharedRenderData,
+    SkinningSettings, TransitionMaterial,
     animation::{
-        anim_frame, animate_materials, animate_skel, animate_visibility,
-        lighting::animate_lighting, AnimationTransforms,
+        AnimationTransforms, anim_frame, animate_materials, animate_skel, animate_visibility,
+        lighting::animate_lighting,
     },
     bone_rendering::*,
     render_settings::MaterialType,
     shader::model::StageUniforms,
     shape::IndexedMeshBuffers,
     swing::SwingPrc,
-    swing_rendering::{draw_swing_collisions, SwingRenderData},
+    swing_rendering::{SwingRenderData, draw_swing_collisions},
     vertex::CombinedMeshBuffers,
-    CameraTransforms, ModelFolder, QueueExt, RenderSettings, ShaderDatabase, SharedRenderData,
-    SkinningSettings, TransitionMaterial,
 };
-use glam::{ivec4, vec3, vec4, Mat3, Mat4, Vec3, Vec4, Vec4Swizzles};
+use glam::{Mat3, Mat4, Vec3, Vec4, Vec4Swizzles, ivec4, vec3, vec4};
 use mesh_creation::{
-    material_data, Material, MeshBufferAccess, RenderMeshSharedData, TransformBuffers,
+    Material, MeshBufferAccess, RenderMeshSharedData, TransformBuffers, material_data,
 };
-use pipeline::{pipeline, PipelineKey};
+use pipeline::{PipelineKey, pipeline};
 use ssbh_data::{
     matl_data::MatlEntryData, meshex_data::EntryFlags, prelude::*, skel_data::BillboardType,
 };

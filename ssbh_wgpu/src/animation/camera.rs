@@ -1,6 +1,6 @@
-use super::{frame_value, AnimTransform};
+use super::{AnimTransform, frame_value};
 use crate::CameraTransforms;
-use glam::{vec4, Mat4, Quat, Vec3};
+use glam::{Mat4, Quat, Vec3, vec4};
 use ssbh_data::anim_data::{AnimData, GroupType, TrackValues};
 
 pub struct CameraAnimValues {

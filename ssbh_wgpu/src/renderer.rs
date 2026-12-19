@@ -1,16 +1,16 @@
 use std::collections::HashSet;
 
 use crate::{
+    CameraTransforms, DeviceBufferExt, QueueExt, RenderModel, ShaderDatabase,
     animation::lighting::animate_lighting,
     bone_rendering::{BoneBuffers, BonePipelines},
     floor_grid::FloorGridRenderData,
     model::pipeline::*,
     render_settings::*,
     swing_rendering::swing_pipeline,
-    texture::{load_default_lut, uv_pattern, TextureSamplerView},
-    CameraTransforms, DeviceBufferExt, QueueExt, RenderModel, ShaderDatabase,
+    texture::{TextureSamplerView, load_default_lut, uv_pattern},
 };
-use glam::{vec2, vec4, Mat4, UVec4, Vec4};
+use glam::{Mat4, UVec4, Vec4, vec2, vec4};
 use nutexb_wgpu::NutexbFile;
 use ssbh_data::anim_data::AnimData;
 use wgpu::ComputePassDescriptor;

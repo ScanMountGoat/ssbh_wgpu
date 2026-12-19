@@ -1,4 +1,4 @@
-use criterion::{criterion_group, criterion_main, Criterion};
+use criterion::{Criterion, criterion_group, criterion_main};
 use glam::Mat4;
 use ssbh_data::prelude::*;
 
@@ -6,8 +6,8 @@ use criterion::BenchmarkId;
 use criterion::Throughput;
 use ssbh_data::skel_data::BillboardType;
 use ssbh_data::skel_data::BoneData;
-use ssbh_wgpu::animation::animate_skel;
 use ssbh_wgpu::animation::AnimationTransforms;
+use ssbh_wgpu::animation::animate_skel;
 
 fn identity_bone(name: &str, parent_index: Option<usize>) -> BoneData {
     BoneData {

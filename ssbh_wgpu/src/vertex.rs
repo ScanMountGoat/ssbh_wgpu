@@ -1,13 +1,13 @@
 use crate::{
+    DeviceBufferExt,
     shader::{
         model::{VertexInput0, VertexInput1},
         skinning::VertexWeight,
     },
-    DeviceBufferExt,
 };
-use glam::{vec4, Vec4};
+use glam::{Vec4, vec4};
 use ssbh_data::{
-    mesh_data::{error::Error, MeshObjectData},
+    mesh_data::{MeshObjectData, error::Error},
     skel_data::SkelData,
 };
 use tracing::warn;
@@ -206,17 +206,14 @@ pub fn skin_weights(
                     if let Some(weight) = weights.get_mut(w.vertex_index as usize) {
                         if !weight.add_weight(bone_index as i32, w.vertex_weight) {
                             warn!(
-                                "Vertex {} for mesh {} has more than 4 weights. Additional weights will be ignored.", 
-                                w.vertex_index,
-                                mesh.name,
+                                "Vertex {} for mesh {} has more than 4 weights. Additional weights will be ignored.",
+                                w.vertex_index, mesh.name,
                             );
                         }
                     } else {
                         warn!(
                             "Vertex weight assigns to vertex {}, which is out of range for mesh {} with {} vertices.",
-                            w.vertex_index,
-                            mesh.name,
-                            vertex_count,
+                            w.vertex_index, mesh.name, vertex_count,
                         );
                     }
                 }
@@ -282,7 +279,7 @@ pub fn combined_mesh_buffers(
 
 #[cfg(test)]
 mod tests {
-    use glam::{vec2, vec3, vec4, Mat4};
+    use glam::{Mat4, vec2, vec3, vec4};
     use ssbh_data::{
         mesh_data::{AttributeData, BoneInfluence},
         skel_data::BoneData,

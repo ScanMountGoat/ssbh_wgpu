@@ -1,5 +1,5 @@
 use bytemuck::Pod;
-use encase::{internal::WriteInto, ShaderSize, ShaderType, StorageBuffer};
+use encase::{ShaderSize, ShaderType, StorageBuffer, internal::WriteInto};
 use model::pipeline::PipelineData;
 use rayon::prelude::*;
 use ssbh_data::prelude::*;

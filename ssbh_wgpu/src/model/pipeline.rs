@@ -3,9 +3,9 @@ use ssbh_data::matl_data::{BlendFactor, BlendStateData, MatlEntryData};
 use tracing::{error, warn};
 
 use crate::{
+    SharedRenderData,
     renderer::{MSAA_SAMPLE_COUNT, RGBA_COLOR_FORMAT},
     shadergen::ShaderWgsl,
-    SharedRenderData,
 };
 
 // Create some helper structs to simplify the function signatures.

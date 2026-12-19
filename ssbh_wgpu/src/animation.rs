@@ -1,5 +1,5 @@
 use self::constraints::{apply_aim_constraint, apply_orient_constraint};
-use crate::{shader::skinning::AnimatedWorldTransforms, RenderMesh};
+use crate::{RenderMesh, shader::skinning::AnimatedWorldTransforms};
 use glam::{Quat, Vec3, Vec4};
 use indexmap::IndexSet;
 use ssbh_data::{
@@ -571,7 +571,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use glam::{quat, vec3, Mat4};
+    use glam::{Mat4, quat, vec3};
     use indexmap::indexset;
     use ssbh_data::{
         anim_data::{GroupData, NodeData, TrackData, Transform, TransformFlags},

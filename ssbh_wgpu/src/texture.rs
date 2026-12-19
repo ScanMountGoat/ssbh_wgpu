@@ -2,9 +2,9 @@ use image::EncodableLayout;
 use ssbh_data::matl_data::{ParamId, SamplerData};
 use std::path::Path;
 use wgpu::{
-    util::DeviceExt, Device, Queue, Sampler, SamplerDescriptor, Texture, TextureDescriptor,
-    TextureDimension, TextureFormat, TextureUsages, TextureView, TextureViewDescriptor,
-    TextureViewDimension,
+    Device, Queue, Sampler, SamplerDescriptor, Texture, TextureDescriptor, TextureDimension,
+    TextureFormat, TextureUsages, TextureView, TextureViewDescriptor, TextureViewDimension,
+    util::DeviceExt,
 };
 
 use crate::sampler::sampler_descriptor;

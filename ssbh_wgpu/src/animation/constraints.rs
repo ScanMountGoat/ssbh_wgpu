@@ -1,4 +1,4 @@
-use glam::{vec4, EulerRot, Mat4, Quat, Vec3, Vec4Swizzles};
+use glam::{EulerRot, Mat4, Quat, Vec3, Vec4Swizzles, vec4};
 use ssbh_data::{hlpb_data::*, skel_data::BoneData};
 
 fn interp_angle(a: f32, b: f32, f: f32) -> f32 {
@@ -148,10 +148,10 @@ mod tests {
     use super::*;
 
     use crate::{
-        animation::{animate_skel_inner, AnimTransform, AnimatedBone, AnimationTransforms},
+        animation::{AnimTransform, AnimatedBone, AnimationTransforms, animate_skel_inner},
         assert_quat_relative_eq, assert_vector_relative_eq,
     };
-    use glam::{quat, vec3, Vec3};
+    use glam::{Vec3, quat, vec3};
     use ssbh_data::{
         anim_data::TransformFlags,
         skel_data::{BillboardType, BoneData},

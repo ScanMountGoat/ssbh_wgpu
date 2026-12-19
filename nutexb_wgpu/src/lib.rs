@@ -4,11 +4,11 @@ use shader::set_bind_groups;
 use shader::{create_pipeline_layout, create_shader_module};
 use thiserror::Error;
 use tracing::warn;
-use wgpu::{util::DeviceExt, Limits};
 use wgpu::{
     Extent3d, TextureDescriptor, TextureDimension, TextureFormat, TextureUsages,
     TextureViewDimension,
 };
+use wgpu::{Limits, util::DeviceExt};
 
 #[allow(dead_code)]
 mod shader {

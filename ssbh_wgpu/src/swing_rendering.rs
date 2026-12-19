@@ -5,12 +5,12 @@ use prc::hash40::Hash40;
 use ssbh_data::skel_data::SkelData;
 
 use crate::{
+    DeviceBufferExt, QueueExt,
     shape::{
-        capsule_mesh_buffers, capsule_vertices, plane_mesh_buffers, sphere_mesh_buffers,
-        IndexedMeshBuffers,
+        IndexedMeshBuffers, capsule_mesh_buffers, capsule_vertices, plane_mesh_buffers,
+        sphere_mesh_buffers,
     },
     swing::*,
-    DeviceBufferExt, QueueExt,
 };
 
 const SPHERE_COLOR: glam::Vec4 = glam::vec4(1.0, 0.0, 0.0, 1.0);

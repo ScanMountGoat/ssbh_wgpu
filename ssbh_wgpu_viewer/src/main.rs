@@ -3,11 +3,11 @@ use clap::Parser;
 use futures::executor::block_on;
 use ssbh_data::prelude::*;
 use ssbh_wgpu::{
-    animation::camera::animate_camera, camera::frame_models_translation_rotation,
-    load_model_folders, load_render_models, next_frame, swing::SwingPrc, BoneNameRenderer,
-    CameraTransforms, DebugMode, MaterialType, ModelFolder, ModelRenderOptions, NutexbFile,
-    RenderModel, RenderSettings, SharedRenderData, SkinningSettings, SsbhRenderer,
-    TransitionMaterial, REQUIRED_FEATURES, REQUIRED_LIMITS,
+    BoneNameRenderer, CameraTransforms, DebugMode, MaterialType, ModelFolder, ModelRenderOptions,
+    NutexbFile, REQUIRED_FEATURES, REQUIRED_LIMITS, RenderModel, RenderSettings, SharedRenderData,
+    SkinningSettings, SsbhRenderer, TransitionMaterial, animation::camera::animate_camera,
+    camera::frame_models_translation_rotation, load_model_folders, load_render_models, next_frame,
+    swing::SwingPrc,
 };
 use std::{
     collections::HashSet,
@@ -17,7 +17,7 @@ use std::{
 };
 use strum::IntoEnumIterator;
 use tracing::level_filters::LevelFilter;
-use tracing_subscriber::{layer::SubscriberExt, Layer};
+use tracing_subscriber::{Layer, layer::SubscriberExt};
 use winit::{
     application::ApplicationHandler, dpi::PhysicalPosition, event::*, event_loop::EventLoop,
     keyboard::NamedKey, window::Window,

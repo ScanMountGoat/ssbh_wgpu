@@ -1,7 +1,7 @@
 use prc::{
+    Prc,
     hash40::Hash40,
     prc_trait::{ErrorKind, FileOffsets},
-    Prc,
 };
 use std::{io::SeekFrom, path::Path};
 

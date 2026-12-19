@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::{viewport::world_to_screen, RenderModel};
+use crate::{RenderModel, viewport::world_to_screen};
 use glam::Vec4Swizzles;
 use glyphon::{
     Attrs, Buffer, Cache, Color, FontSystem, Metrics, Resolution, Shaping, SwashCache, TextArea,

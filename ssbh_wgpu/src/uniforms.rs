@@ -1,9 +1,9 @@
 use std::str::FromStr;
 
 use crate::{
-    shader::model::PerMaterial,
-    texture::{create_sampler, load_default, load_texture, LoadTextureError},
     DeviceBufferExt, ShaderDatabase,
+    shader::model::PerMaterial,
+    texture::{LoadTextureError, create_sampler, load_default, load_texture},
 };
 use smush_shader::split_param;
 use ssbh_data::matl_data::*;
@@ -472,7 +472,7 @@ pub fn boolean_index(param: ParamId) -> Option<usize> {
 mod tests {
     use super::*;
 
-    use glam::{vec4, Vec4};
+    use glam::{Vec4, vec4};
     use smush_shader::ShaderProgram;
 
     #[test]

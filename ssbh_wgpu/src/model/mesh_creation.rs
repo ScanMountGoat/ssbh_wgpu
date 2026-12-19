@@ -1,9 +1,10 @@
 use super::{
-    per_object,
-    pipeline::{pipeline, PipelineKey},
-    BoneRenderData,
+    BoneRenderData, per_object,
+    pipeline::{PipelineKey, pipeline},
 };
 use crate::{
+    DeviceBufferExt, ModelFiles, RenderMesh, RenderModel, RenderSettings, ShaderDatabase,
+    SharedRenderData,
     animation::AnimationTransforms,
     bone_rendering::*,
     model::{per_world, pipeline::selected_material_pipeline},
@@ -14,18 +15,16 @@ use crate::{
         default_material_uniforms_bind_group, default_uniforms_buffer,
         material_uniforms_bind_group, per_material, uniforms_buffer,
     },
-    vertex::{buffer0, buffer1, combined_mesh_buffers, skin_weights, CombinedMeshBuffers},
-    DeviceBufferExt, ModelFiles, RenderMesh, RenderModel, RenderSettings, ShaderDatabase,
-    SharedRenderData,
+    vertex::{CombinedMeshBuffers, buffer0, buffer1, combined_mesh_buffers, skin_weights},
 };
 use encase::{DynamicStorageBuffer, ShaderType};
-use glam::{vec3, Mat4, Vec3};
+use glam::{Mat4, Vec3, vec3};
 use nutexb_wgpu::NutexbFile;
 use rayon::prelude::*;
 use ssbh_data::{
     adj_data::AdjEntryData,
     matl_data::MatlEntryData,
-    mesh_data::{transform_points, MeshObjectData},
+    mesh_data::{MeshObjectData, transform_points},
     meshex_data::EntryFlags,
     prelude::*,
 };

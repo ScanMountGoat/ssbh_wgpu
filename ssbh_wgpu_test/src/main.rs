@@ -8,12 +8,12 @@ use futures::executor::block_on;
 use rayon::prelude::*;
 use ssbh_data::prelude::*;
 use ssbh_wgpu::{
-    camera::frame_bounds_translation, load_render_models, CameraTransforms, ModelFolder,
-    ModelRenderOptions, RenderModel, RenderSettings, SharedRenderData, SkinningSettings,
-    SsbhRenderer, REQUIRED_FEATURES, REQUIRED_LIMITS,
+    CameraTransforms, ModelFolder, ModelRenderOptions, REQUIRED_FEATURES, REQUIRED_LIMITS,
+    RenderModel, RenderSettings, SharedRenderData, SkinningSettings, SsbhRenderer,
+    camera::frame_bounds_translation, load_render_models,
 };
 use tracing::level_filters::LevelFilter;
-use tracing_subscriber::{layer::SubscriberExt, Layer};
+use tracing_subscriber::{Layer, layer::SubscriberExt};
 use wgpu::{
     DeviceDescriptor, Extent3d, PowerPreference, RequestAdapterOptions, TextureDescriptor,
     TextureDimension, TextureUsages,

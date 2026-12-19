@@ -1,7 +1,7 @@
 use crate::{
-    animation::AnimationTransforms,
-    shape::{sphere_indices, sphere_vertices, IndexedMeshBuffers},
     DeviceBufferExt,
+    animation::AnimationTransforms,
+    shape::{IndexedMeshBuffers, sphere_indices, sphere_vertices},
 };
 use glam::Vec4Swizzles;
 use ssbh_data::{hlpb_data::HlpbData, skel_data::SkelData};
