@@ -347,7 +347,7 @@ pub fn uv_pattern(device: &Device, queue: &wgpu::Queue) -> Texture {
     )
     .unwrap();
 
-    let texture = device.create_texture_with_data(
+    device.create_texture_with_data(
         queue,
         &wgpu::TextureDescriptor {
             label: Some("UV Pattern"),
@@ -361,9 +361,7 @@ pub fn uv_pattern(device: &Device, queue: &wgpu::Queue) -> Texture {
         },
         wgpu::util::TextureDataOrder::LayerMajor,
         data.to_rgba8().as_bytes(),
-    );
-
-    texture
+    )
 }
 
 fn create_default_lut() -> Vec<u8> {

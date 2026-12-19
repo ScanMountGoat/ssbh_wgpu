@@ -494,23 +494,23 @@ impl SsbhRenderer {
         nutexb: &NutexbFile,
     ) {
         // TODO: Return or log errors?
-        if let Ok((texture, dim)) = nutexb_wgpu::create_texture(nutexb, device, queue) {
-            if dim == wgpu::TextureViewDimension::D3 {
-                let color_lut = TextureSamplerView {
-                    view: texture.create_view(&wgpu::TextureViewDescriptor::default()),
-                    sampler: device.create_sampler(&wgpu::SamplerDescriptor {
-                        min_filter: wgpu::FilterMode::Linear,
-                        mag_filter: wgpu::FilterMode::Linear,
-                        ..Default::default()
-                    }),
-                };
-                self.pass_info.post_process_bind_group = create_post_process_bind_group(
-                    device,
-                    &self.pass_info.color,
-                    &self.pass_info.bloom_upscaled,
-                    &color_lut,
-                );
-            }
+        if let Ok((texture, dim)) = nutexb_wgpu::create_texture(nutexb, device, queue)
+            && dim == wgpu::TextureViewDimension::D3
+        {
+            let color_lut = TextureSamplerView {
+                view: texture.create_view(&wgpu::TextureViewDescriptor::default()),
+                sampler: device.create_sampler(&wgpu::SamplerDescriptor {
+                    min_filter: wgpu::FilterMode::Linear,
+                    mag_filter: wgpu::FilterMode::Linear,
+                    ..Default::default()
+                }),
+            };
+            self.pass_info.post_process_bind_group = create_post_process_bind_group(
+                device,
+                &self.pass_info.color,
+                &self.pass_info.bloom_upscaled,
+                &color_lut,
+            );
         }
     }
 
@@ -1252,15 +1252,15 @@ impl SsbhRenderer {
 
         // Material labels may be repeated in multiple models.
         // Only show the selected material for the specified model.
-        if let Some(material_label) = mask_material_label {
-            if let Some(model) = mask_model_index.and_then(|i| render_models.get(i)) {
-                model.draw_meshes_material_mask(
-                    &mut pass,
-                    &self.per_frame_bind_group,
-                    material_label,
-                    self.render_settings.material_type,
-                );
-            }
+        if let Some(material_label) = mask_material_label
+            && let Some(model) = mask_model_index.and_then(|i| render_models.get(i))
+        {
+            model.draw_meshes_material_mask(
+                &mut pass,
+                &self.per_frame_bind_group,
+                material_label,
+                self.render_settings.material_type,
+            );
         }
     }
 }

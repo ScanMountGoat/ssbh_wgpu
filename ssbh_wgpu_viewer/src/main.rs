@@ -351,26 +351,24 @@ impl State {
                     winit::keyboard::Key::Character(c) => match c.as_str() {
                         "[" => {
                             if let Some(previous_mode) = DebugMode::iter()
-                                .into_iter()
                                 .take_while(|m| *m != self.render_settings.debug_mode)
                                 .last()
+                                && !event.repeat
+                                && event.state.is_pressed()
                             {
-                                if !event.repeat && event.state.is_pressed() {
-                                    self.render_settings.debug_mode = previous_mode;
-                                    self.set_window_title();
-                                }
+                                self.render_settings.debug_mode = previous_mode;
+                                self.set_window_title();
                             }
                         }
                         "]" => {
                             if let Some(next_mode) = DebugMode::iter()
-                                .into_iter()
                                 .skip_while(|m| *m != self.render_settings.debug_mode)
                                 .nth(1)
+                                && !event.repeat
+                                && event.state.is_pressed()
                             {
-                                if !event.repeat && event.state.is_pressed() {
-                                    self.render_settings.debug_mode = next_mode;
-                                    self.set_window_title();
-                                }
+                                self.render_settings.debug_mode = next_mode;
+                                self.set_window_title();
                             }
                         }
                         "1" => {
@@ -500,14 +498,13 @@ impl State {
                 );
             }
 
-            if let Some(anim) = &self.camera_animation {
-                if let Some(values) =
+            if let Some(anim) = &self.camera_animation
+                && let Some(values) =
                     animate_camera(anim, self.current_frame, FOV_Y, NEAR_CLIP, FAR_CLIP)
-                {
-                    let transforms =
-                        values.to_transforms(self.size.width, self.size.height, scale_factor);
-                    self.renderer.update_camera(&self.queue, transforms);
-                }
+            {
+                let transforms =
+                    values.to_transforms(self.size.width, self.size.height, scale_factor);
+                self.renderer.update_camera(&self.queue, transforms);
             }
 
             if let Some(anim) = &self.light_animation {

@@ -403,22 +403,21 @@ impl RenderModel {
     ) {
         for mesh in &self.meshes {
             let mut world_matrix = Mat4::IDENTITY;
-            if let Some(skel) = skel {
-                if let Some(parent_index) = mesh.parent_bone_index {
-                    if let Some(parent_bone) = skel.bones.get(parent_index) {
-                        let parent_world_transform = if skinning_settings.enable_parenting {
-                            self.animation_transforms.world_transforms[parent_index]
-                        } else {
-                            Mat4::IDENTITY
-                        };
+            if let Some(skel) = skel
+                && let Some(parent_index) = mesh.parent_bone_index
+                && let Some(parent_bone) = skel.bones.get(parent_index)
+            {
+                let parent_world_transform = if skinning_settings.enable_parenting {
+                    self.animation_transforms.world_transforms[parent_index]
+                } else {
+                    Mat4::IDENTITY
+                };
 
-                        world_matrix = apply_billboarding(
-                            parent_world_transform,
-                            camera.model_view_matrix,
-                            parent_bone.billboard_type,
-                        )
-                    }
-                }
+                world_matrix = apply_billboarding(
+                    parent_world_transform,
+                    camera.model_view_matrix,
+                    parent_bone.billboard_type,
+                )
             }
             queue.write_data(&mesh.per_world_buffer, &[per_world(world_matrix)]);
         }
@@ -665,30 +664,30 @@ impl RenderModel {
 
             // Meshes with no modl entry or an entry with an invalid material label are skipped entirely in game.
             // If the material entry is deleted from the matl, the mesh is also skipped.
-            if let Some(material) = material {
-                if material.shader_label.ends_with(pass) {
-                    // TODO: Does the invalid shader pipeline take priority?
-                    if let Some(program) = shader_database.get(&material.shader_label) {
-                        if program.has_required_attributes(&mesh.attribute_names) {
-                            let pipeline_key = pipeline_key(mesh, material_type);
-                            // TODO: Don't assume the pipeline exists?
-                            render_pass.set_pipeline(&self.pipelines[pipeline_key]);
-                        } else {
-                            render_pass.set_pipeline(invalid_attributes_pipeline);
-                        }
+            if let Some(material) = material
+                && material.shader_label.ends_with(pass)
+            {
+                // TODO: Does the invalid shader pipeline take priority?
+                if let Some(program) = shader_database.get(&material.shader_label) {
+                    if program.has_required_attributes(&mesh.attribute_names) {
+                        let pipeline_key = pipeline_key(mesh, material_type);
+                        // TODO: Don't assume the pipeline exists?
+                        render_pass.set_pipeline(&self.pipelines[pipeline_key]);
                     } else {
-                        // TODO: Does this include invalid tags?
-                        render_pass.set_pipeline(invalid_shader_pipeline);
+                        render_pass.set_pipeline(invalid_attributes_pipeline);
                     }
-
-                    self.draw_mesh(
-                        render_pass,
-                        mesh,
-                        per_frame_bind_group,
-                        &self.per_model_bind_group,
-                        &material.material_uniforms_bind_group,
-                    );
+                } else {
+                    // TODO: Does this include invalid tags?
+                    render_pass.set_pipeline(invalid_shader_pipeline);
                 }
+
+                self.draw_mesh(
+                    render_pass,
+                    mesh,
+                    per_frame_bind_group,
+                    &self.per_model_bind_group,
+                    &material.material_uniforms_bind_group,
+                );
             }
         }
     }

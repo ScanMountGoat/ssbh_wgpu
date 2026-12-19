@@ -102,13 +102,12 @@ fn vertex_output_fields_wgsl(program: &ShaderProgram) -> String {
     let mut vars = BTreeSet::new();
     let mut location = 1; // skip the light_position for now
     for name in program.exprs.vertex_output_exprs.keys() {
-        if !name.starts_with("gl_Position") {
-            if let Some((name, _)) = name.split_once('.') {
-                if vars.insert(name) {
-                    writeln!(wgsl, "@location({location}) {name}: vec4<f32>,").unwrap();
-                    location += 1;
-                }
-            }
+        if !name.starts_with("gl_Position")
+            && let Some((name, _)) = name.split_once('.')
+            && vars.insert(name)
+        {
+            writeln!(wgsl, "@location({location}) {name}: vec4<f32>,").unwrap();
+            location += 1;
         }
     }
 
@@ -135,17 +134,16 @@ fn fragment_assignments_wgsl(program: &ShaderProgram) -> String {
     // Map vertex outputs to fragment inputs.
     let mut vars = BTreeSet::new();
     for name in program.exprs.vertex_output_exprs.keys() {
-        if !name.starts_with("gl_Position") {
-            if let Some((name, _)) = name.split_once('.') {
-                if vars.insert(name) {
-                    writeln!(
-                        wgsl,
-                        "let IN_{} = in.{name};",
-                        name.trim_start_matches("OUT_")
-                    )
-                    .unwrap();
-                }
-            }
+        if !name.starts_with("gl_Position")
+            && let Some((name, _)) = name.split_once('.')
+            && vars.insert(name)
+        {
+            writeln!(
+                wgsl,
+                "let IN_{} = in.{name};",
+                name.trim_start_matches("OUT_")
+            )
+            .unwrap();
         }
     }
 

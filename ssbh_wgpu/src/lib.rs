@@ -103,12 +103,10 @@ impl SharedRenderData {
             .default_textures
             .iter_mut()
             .find(|(name, _, _)| name == "#replace_cubemap")
-        {
-            if let Ok((new_texture, wgpu::TextureViewDimension::Cube)) =
+            && let Ok((new_texture, wgpu::TextureViewDimension::Cube)) =
                 nutexb_wgpu::create_texture(nutexb, device, queue)
-            {
-                *texture = new_texture;
-            }
+        {
+            *texture = new_texture;
         }
     }
 

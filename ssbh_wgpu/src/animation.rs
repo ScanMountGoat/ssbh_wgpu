@@ -317,23 +317,19 @@ fn apply_constraints(
         .orient_constraints
         .iter()
         .find(|o| o.target_bone_name == bone.1.bone.name)
-    {
-        if let Some(new_current) =
+        && let Some(new_current) =
             apply_orient_constraint(&result.world_transforms, bones, constraint, *current)
-        {
-            *current = new_current;
-        }
+    {
+        *current = new_current;
     }
     if let Some(constraint) = hlpb
         .aim_constraints
         .iter()
         .find(|a| a.target_bone_name1 == bone.1.bone.name)
-    {
-        if let Some(new_current) =
+        && let Some(new_current) =
             apply_aim_constraint(&result.world_transforms, bones, constraint, *current)
-        {
-            *current = new_current;
-        }
+    {
+        *current = new_current;
     }
 }
 
@@ -383,10 +379,10 @@ fn apply_transforms<'a>(
                 // TODO: Multiple nodes with the bone's name?
                 if let Some((_, bone)) = bones.iter_mut().find(|(_, b)| b.bone.name == node.name) {
                     // TODO: Multiple transform tracks per bone?
-                    if let Some(track) = node.tracks.first() {
-                        if let TrackValues::Transform(values) = &track.values {
-                            *bone = create_animated_bone(frame, bone.bone, track, values);
-                        }
+                    if let Some(track) = node.tracks.first()
+                        && let TrackValues::Transform(values) = &track.values
+                    {
+                        *bone = create_animated_bone(frame, bone.bone, track, values);
                     }
                 }
             }
