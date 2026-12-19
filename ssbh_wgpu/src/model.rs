@@ -53,6 +53,7 @@ pub struct RenderModel {
 
     default_material_data: Material,
     pipelines: HashMap<PipelineKey, wgpu::RenderPipeline>,
+    material_mask_pipeline_by_shader_label: HashMap<String, wgpu::RenderPipeline>,
     textures: Vec<(String, wgpu::Texture, wgpu::TextureViewDimension)>,
 
     per_model_bind_group: crate::shader::model::bind_groups::BindGroup1,
@@ -710,28 +711,34 @@ impl RenderModel {
         &'a self,
         render_pass: &mut wgpu::RenderPass<'a>,
         per_frame_bind_group: &'a crate::shader::model::bind_groups::BindGroup0,
-        selected_pipeline: &'a wgpu::RenderPipeline,
         material_label: &str,
+        material_type: MaterialType,
     ) {
         // TODO: Show hidden meshes?
-        render_pass.set_pipeline(selected_pipeline);
         for mesh in self
             .meshes
             .iter()
             .filter(|m| m.is_visible && m.material_label == material_label)
         {
-            let material_data = self
-                .material_by_label
-                .get(&mesh.material_label)
+            // Use a default to still show the material even if missing data.
+            let material = self
+                .get_material_by_type(material_type, mesh)
                 .unwrap_or(&self.default_material_data);
 
-            self.draw_mesh(
-                render_pass,
-                mesh,
-                per_frame_bind_group,
-                &self.per_model_bind_group,
-                &material_data.material_uniforms_bind_group,
-            );
+            // TODO: add a default pipeline for material masks.
+            if let Some(pipeline) = self
+                .material_mask_pipeline_by_shader_label
+                .get(&material.shader_label)
+            {
+                render_pass.set_pipeline(pipeline);
+                self.draw_mesh(
+                    render_pass,
+                    mesh,
+                    per_frame_bind_group,
+                    &self.per_model_bind_group,
+                    &material.material_uniforms_bind_group,
+                );
+            }
         }
     }
 

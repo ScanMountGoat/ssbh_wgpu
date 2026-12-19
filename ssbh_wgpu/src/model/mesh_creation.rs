@@ -6,7 +6,7 @@ use super::{
 use crate::{
     animation::AnimationTransforms,
     bone_rendering::*,
-    model::per_world,
+    model::{per_world, pipeline::selected_material_pipeline},
     renderer::RGBA_COLOR_FORMAT,
     shader::model::StageUniforms,
     swing_rendering::SwingRenderData,
@@ -75,6 +75,7 @@ struct RenderMeshData {
     dark_material_by_label: HashMap<String, Material>,
     textures: Vec<(String, wgpu::Texture, wgpu::TextureViewDimension)>,
     pipelines: HashMap<PipelineKey, wgpu::RenderPipeline>,
+    material_mask_pipeline_by_shader_label: HashMap<String, wgpu::RenderPipeline>,
     buffer_data: CombinedMeshBuffers,
 }
 
@@ -176,16 +177,18 @@ impl<'a> RenderMeshSharedData<'a> {
             dark_material_by_label,
             textures,
             pipelines,
+            material_mask_pipeline_by_shader_label,
             buffer_data,
         } = self.create_render_mesh_data(device, queue, &mesh_buffers);
 
         let (min_xyz, max_xyz) = self.min_max_xyz();
 
         info!(
-            "Created {:?} render meshe(s), {:?} material(s), {:?} pipeline(s): {:?}",
+            "Created {:?} render meshes, {:?} materials, {:?} pipelines, {:?} mask pipelines in {:?}",
             meshes.len(),
             material_by_label.len(),
             pipelines.len(),
+            material_mask_pipeline_by_shader_label.len(),
             start.elapsed()
         );
 
@@ -201,6 +204,7 @@ impl<'a> RenderMeshSharedData<'a> {
             default_material_data,
             textures,
             pipelines,
+            material_mask_pipeline_by_shader_label,
             bone_render_data,
             mesh_buffers: buffer_data,
             animation_transforms: Box::new(animation_transforms),
@@ -391,6 +395,11 @@ impl<'a> RenderMeshSharedData<'a> {
             )
             .unwrap_or_default();
 
+        let mask_shader_labels: HashSet<_> = pipeline_keys
+            .iter()
+            .map(|k| k.shader_label.clone())
+            .collect();
+
         // Pipeline compilation is CPU heavy and benefits from parallelization.
         // TODO: Create a global pipeline cache?
         let pipelines = pipeline_keys
@@ -398,6 +407,14 @@ impl<'a> RenderMeshSharedData<'a> {
             .map(|key| {
                 let value = pipeline(device, self.shared_data, &key);
                 (key, value)
+            })
+            .collect();
+
+        let material_mask_pipeline_by_shader_label = mask_shader_labels
+            .into_par_iter()
+            .map(|label| {
+                let value = selected_material_pipeline(device, self.shared_data, &label);
+                (label, value)
             })
             .collect();
 
@@ -409,6 +426,7 @@ impl<'a> RenderMeshSharedData<'a> {
             dark_material_by_label,
             textures,
             pipelines,
+            material_mask_pipeline_by_shader_label,
             buffer_data: combined_mesh_buffers,
         }
     }

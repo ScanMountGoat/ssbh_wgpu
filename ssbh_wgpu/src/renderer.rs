@@ -67,7 +67,6 @@ pub struct SsbhRenderer {
     uv_pipeline: wgpu::RenderPipeline,
     overlay_pipeline: wgpu::RenderPipeline,
     wireframe_pipeline: wgpu::RenderPipeline,
-    selected_material_pipeline: wgpu::RenderPipeline,
 
     swing_camera_bind_group: crate::shader::swing::bind_groups::BindGroup0,
     swing_pipeline: wgpu::RenderPipeline,
@@ -312,8 +311,6 @@ impl SsbhRenderer {
         let bone_pipelines = BonePipelines::new(device, RGBA_COLOR_FORMAT);
         let bone_buffers = BoneBuffers::new(device);
 
-        let selected_material_pipeline = selected_material_pipeline(device);
-
         let skinning_settings_buffer = device.create_buffer_from_data(
             "Skinning Settings Buffer",
             &[crate::shader::skinning::SkinningSettings::from(
@@ -372,7 +369,6 @@ impl SsbhRenderer {
             bone_buffers,
             overlay_pipeline,
             wireframe_pipeline,
-            selected_material_pipeline,
             skinning_settings_buffer,
             skinning_settings_bind_group,
             swing_camera_bind_group,
@@ -1261,8 +1257,8 @@ impl SsbhRenderer {
                 model.draw_meshes_material_mask(
                     &mut pass,
                     &self.per_frame_bind_group,
-                    &self.selected_material_pipeline,
                     material_label,
+                    self.render_settings.material_type,
                 );
             }
         }

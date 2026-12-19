@@ -25,7 +25,7 @@ impl PipelineData {
 // This means we can't always have one pipeline per material.
 // In practice, there will usually be one pipeline per material.
 #[derive(Debug, PartialEq, Eq, Hash, Clone)]
-pub struct PipelineKey {
+pub(crate) struct PipelineKey {
     enable_depth_write: bool,
     enable_depth_test: bool,
     blend: Option<wgpu::BlendState>,
@@ -34,7 +34,7 @@ pub struct PipelineKey {
     alpha_to_coverage_enabled: bool,
     surface_format: wgpu::TextureFormat,
     // TODO: This shouldn't include the renderpass like _opaque.
-    shader_label: String,
+    pub(crate) shader_label: String,
 }
 
 impl PipelineKey {
@@ -114,26 +114,7 @@ pub fn pipeline(
     })];
 
     if let Some(program) = shared_data.database.get(&key.shader_label) {
-        let shader_wgsl = ShaderWgsl::new(program);
-        let source = shader_wgsl.create_model_shader();
-
-        let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let mut module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some(&key.shader_label),
-            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Owned(source)),
-        });
-        if let Some(error) = block_on(scope.pop()) {
-            // The error scope converts a panic into an error.
-            // The default value for the shader module at this point isn't valid, so set it here.
-            error!("Error compiling pipeline: {error}");
-            // Use the generated entry to make the errors easier to spot in the viewport.
-            module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: None,
-                source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(
-                    crate::shader::model::SOURCE,
-                )),
-            });
-        }
+        let module = compile_generated_module(device, &key.shader_label, program);
 
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(&key.shader_label),
@@ -192,6 +173,35 @@ pub fn pipeline(
     }
 }
 
+fn compile_generated_module(
+    device: &wgpu::Device,
+    label: &str,
+    program: &smush_shader::ShaderProgram,
+) -> wgpu::ShaderModule {
+    let shader_wgsl = ShaderWgsl::new(program);
+    let source = shader_wgsl.create_model_shader();
+
+    let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let mut module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some(label),
+        source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Owned(source)),
+    });
+    if let Some(error) = block_on(scope.pop()) {
+        // The error scope converts a panic into an error.
+        // The default value for the shader module at this point isn't valid, so set it here.
+        error!("Error compiling pipeline: {error}");
+        // Use the generated entry to make the errors easier to spot in the viewport.
+        module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: None,
+            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(
+                crate::shader::model::SOURCE,
+            )),
+        });
+    }
+
+    module
+}
+
 pub fn depth_pipeline(device: &wgpu::Device) -> wgpu::RenderPipeline {
     let module = crate::shader::model::create_shader_module(device);
     let render_pipeline_layout = crate::shader::model::create_pipeline_layout(device);
@@ -224,8 +234,12 @@ pub fn invalid_shader_pipeline(device: &wgpu::Device) -> wgpu::RenderPipeline {
     )
 }
 
-pub fn selected_material_pipeline(device: &wgpu::Device) -> wgpu::RenderPipeline {
-    material_mask_pipeline(device, "Model Selected Material")
+pub fn selected_material_pipeline(
+    device: &wgpu::Device,
+    shared_data: &SharedRenderData,
+    shader_label: &str,
+) -> wgpu::RenderPipeline {
+    material_mask_pipeline(device, shared_data, shader_label)
 }
 
 pub fn invalid_attributes_pipeline(device: &wgpu::Device) -> wgpu::RenderPipeline {
@@ -348,48 +362,95 @@ pub fn model_pipeline_from_entry(
     })
 }
 
-pub fn material_mask_pipeline(device: &wgpu::Device, label: &str) -> wgpu::RenderPipeline {
-    let module = crate::shader::model::create_shader_module(device);
-    let render_pipeline_layout = crate::shader::model::create_pipeline_layout(device);
+pub fn material_mask_pipeline(
+    device: &wgpu::Device,
+    shared_data: &SharedRenderData,
+    shader_label: &str,
+) -> wgpu::RenderPipeline {
+    if let Some(program) = shared_data.database.get(shader_label) {
+        let module = compile_generated_module(device, shader_label, program);
 
-    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-        label: Some(label),
-        layout: Some(&render_pipeline_layout),
-        vertex: crate::shader::model::vertex_state(
-            &module,
-            &crate::shader::model::vs_generated_entry(
-                wgpu::VertexStepMode::Vertex,
-                wgpu::VertexStepMode::Vertex,
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Model Selected Material"),
+            layout: Some(&shared_data.pipeline_data.layout),
+            vertex: crate::shader::model::vertex_state(
+                &module,
+                &crate::shader::model::vs_generated_entry(
+                    wgpu::VertexStepMode::Vertex,
+                    wgpu::VertexStepMode::Vertex,
+                ),
             ),
-        ),
-        fragment: Some(crate::shader::model::fragment_state(
-            &module,
-            &crate::shader::model::fs_selected_material_entry([Some(RGBA_COLOR_FORMAT.into())]),
-        )),
-        primitive: wgpu::PrimitiveState {
-            // TODO: Should this use the actual model's culling setting?
-            cull_mode: None,
-            ..Default::default()
-        },
-        depth_stencil: Some(wgpu::DepthStencilState {
-            format: crate::renderer::DEPTH_FORMAT,
-            depth_write_enabled: Some(false),
-            depth_compare: Some(wgpu::CompareFunction::LessEqual),
-            stencil: wgpu::StencilState::default(),
-            // Use a small negative bias to fix z-fighting.
-            bias: wgpu::DepthBiasState {
-                constant: -2,
-                slope_scale: -1.0,
-                clamp: 0.0,
+            fragment: Some(crate::shader::model::fragment_state(
+                &module,
+                &crate::shader::model::fs_selected_material_generated_entry([Some(
+                    RGBA_COLOR_FORMAT.into(),
+                )]),
+            )),
+            primitive: wgpu::PrimitiveState {
+                // TODO: Should this use the actual model's culling setting?
+                cull_mode: None,
+                ..Default::default()
             },
-        }),
-        multisample: wgpu::MultisampleState {
-            count: MSAA_SAMPLE_COUNT,
-            ..Default::default()
-        },
-        multiview_mask: None,
-        cache: None,
-    })
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: crate::renderer::DEPTH_FORMAT,
+                depth_write_enabled: Some(false),
+                depth_compare: Some(wgpu::CompareFunction::LessEqual),
+                stencil: wgpu::StencilState::default(),
+                // Use a small negative bias to fix z-fighting.
+                bias: wgpu::DepthBiasState {
+                    constant: -2,
+                    slope_scale: -1.0,
+                    clamp: 0.0,
+                },
+            }),
+            multisample: wgpu::MultisampleState {
+                count: MSAA_SAMPLE_COUNT,
+                ..Default::default()
+            },
+            multiview_mask: None,
+            cache: None,
+        })
+    } else {
+        let module = crate::shader::model::create_shader_module(device);
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Model Selected Material"),
+            layout: Some(&shared_data.pipeline_data.layout),
+            vertex: crate::shader::model::vertex_state(
+                &module,
+                &crate::shader::model::vs_main_entry(
+                    wgpu::VertexStepMode::Vertex,
+                    wgpu::VertexStepMode::Vertex,
+                ),
+            ),
+            fragment: Some(crate::shader::model::fragment_state(
+                &module,
+                &crate::shader::model::fs_selected_material_entry([Some(RGBA_COLOR_FORMAT.into())]),
+            )),
+            primitive: wgpu::PrimitiveState {
+                // TODO: Should this use the actual model's culling setting?
+                cull_mode: None,
+                ..Default::default()
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: crate::renderer::DEPTH_FORMAT,
+                depth_write_enabled: Some(false),
+                depth_compare: Some(wgpu::CompareFunction::LessEqual),
+                stencil: wgpu::StencilState::default(),
+                // Use a small negative bias to fix z-fighting.
+                bias: wgpu::DepthBiasState {
+                    constant: -2,
+                    slope_scale: -1.0,
+                    clamp: 0.0,
+                },
+            }),
+            multisample: wgpu::MultisampleState {
+                count: MSAA_SAMPLE_COUNT,
+                ..Default::default()
+            },
+            multiview_mask: None,
+            cache: None,
+        })
+    }
 }
 
 // TODO: Move this to lib.rs?
