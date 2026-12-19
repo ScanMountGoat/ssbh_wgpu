@@ -1074,7 +1074,7 @@ fn fs_solid(in: VertexOutput) -> @location(0) vec4<f32> {
 }
 
 @fragment
-fn fs_selected_material(in: VertexOutput) -> @location(0) vec4<f32> {
+fn fs_selected_material(in: VertexOutputGenerated) -> @location(0) vec4<f32> {
     // TODO: Customize this color?
     return vec4(0.0, 1.0, 1.0, 1.0);
 }

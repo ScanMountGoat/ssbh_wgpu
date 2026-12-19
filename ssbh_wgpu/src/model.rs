@@ -720,12 +720,17 @@ impl RenderModel {
             .iter()
             .filter(|m| m.is_visible && m.material_label == material_label)
         {
+            let material_data = self
+                .material_by_label
+                .get(&mesh.material_label)
+                .unwrap_or(&self.default_material_data);
+
             self.draw_mesh(
                 render_pass,
                 mesh,
                 per_frame_bind_group,
                 &self.per_model_bind_group,
-                &self.default_material_data.material_uniforms_bind_group,
+                &material_data.material_uniforms_bind_group,
             );
         }
     }
@@ -738,7 +743,6 @@ impl RenderModel {
         // Assume the pipeline is already set.
         for mesh in self.meshes.iter().filter(|m| m.is_visible) {
             // Models should always show up in debug mode.
-            // TODO: ditto, light, dark materials
             let material_data = self
                 .material_by_label
                 .get(&mesh.material_label)

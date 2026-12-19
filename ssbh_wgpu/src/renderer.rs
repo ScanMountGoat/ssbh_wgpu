@@ -626,7 +626,7 @@ impl SsbhRenderer {
             encoder,
             render_models,
             options.mask_model_index,
-            &options.mask_material_label,
+            options.mask_material_label.as_deref(),
         );
 
         // TODO: Should this also use multisampling?
@@ -1227,8 +1227,8 @@ impl SsbhRenderer {
         &self,
         encoder: &mut wgpu::CommandEncoder,
         render_models: &[RenderModel],
-        mask_model_index: usize,
-        mask_material_label: &str,
+        mask_model_index: Option<usize>,
+        mask_material_label: Option<&str>,
     ) {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Material Mask Pass"),
@@ -1256,13 +1256,15 @@ impl SsbhRenderer {
 
         // Material labels may be repeated in multiple models.
         // Only show the selected material for the specified model.
-        if let Some(model) = render_models.get(mask_model_index) {
-            model.draw_meshes_material_mask(
-                &mut pass,
-                &self.per_frame_bind_group,
-                &self.selected_material_pipeline,
-                mask_material_label,
-            );
+        if let Some(material_label) = mask_material_label {
+            if let Some(model) = mask_model_index.and_then(|i| render_models.get(i)) {
+                model.draw_meshes_material_mask(
+                    &mut pass,
+                    &self.per_frame_bind_group,
+                    &self.selected_material_pipeline,
+                    material_label,
+                );
+            }
         }
     }
 }

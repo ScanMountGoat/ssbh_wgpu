@@ -225,12 +225,7 @@ pub fn invalid_shader_pipeline(device: &wgpu::Device) -> wgpu::RenderPipeline {
 }
 
 pub fn selected_material_pipeline(device: &wgpu::Device) -> wgpu::RenderPipeline {
-    model_pipeline_from_entry(
-        device,
-        "vs_main",
-        "fs_selected_material",
-        "Model Selected Material",
-    )
+    material_mask_pipeline(device, "Model Selected Material")
 }
 
 pub fn invalid_attributes_pipeline(device: &wgpu::Device) -> wgpu::RenderPipeline {
@@ -344,6 +339,50 @@ pub fn model_pipeline_from_entry(
             ..Default::default()
         },
         depth_stencil: Some(depth_stencil_state(true, true)),
+        multisample: wgpu::MultisampleState {
+            count: MSAA_SAMPLE_COUNT,
+            ..Default::default()
+        },
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
+pub fn material_mask_pipeline(device: &wgpu::Device, label: &str) -> wgpu::RenderPipeline {
+    let module = crate::shader::model::create_shader_module(device);
+    let render_pipeline_layout = crate::shader::model::create_pipeline_layout(device);
+
+    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some(label),
+        layout: Some(&render_pipeline_layout),
+        vertex: crate::shader::model::vertex_state(
+            &module,
+            &crate::shader::model::vs_generated_entry(
+                wgpu::VertexStepMode::Vertex,
+                wgpu::VertexStepMode::Vertex,
+            ),
+        ),
+        fragment: Some(crate::shader::model::fragment_state(
+            &module,
+            &crate::shader::model::fs_selected_material_entry([Some(RGBA_COLOR_FORMAT.into())]),
+        )),
+        primitive: wgpu::PrimitiveState {
+            // TODO: Should this use the actual model's culling setting?
+            cull_mode: None,
+            ..Default::default()
+        },
+        depth_stencil: Some(wgpu::DepthStencilState {
+            format: crate::renderer::DEPTH_FORMAT,
+            depth_write_enabled: Some(false),
+            depth_compare: Some(wgpu::CompareFunction::LessEqual),
+            stencil: wgpu::StencilState::default(),
+            // Use a small negative bias to fix z-fighting.
+            bias: wgpu::DepthBiasState {
+                constant: -2,
+                slope_scale: -1.0,
+                clamp: 0.0,
+            },
+        }),
         multisample: wgpu::MultisampleState {
             count: MSAA_SAMPLE_COUNT,
             ..Default::default()

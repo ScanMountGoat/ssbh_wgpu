@@ -198,9 +198,8 @@ impl Default for SkinningSettings {
 pub struct ModelRenderOptions {
     pub draw_bones: bool,
     pub draw_bone_axes: bool,
-    // TODO: Make these Option instead?
-    pub mask_model_index: usize,
-    pub mask_material_label: String,
+    pub mask_model_index: Option<usize>,
+    pub mask_material_label: Option<String>,
     /// Draw a wireframe on shaded when `true` for all modes except [DebugMode::Shaded].
     pub draw_wireframe: bool,
     /// Draw an infinite grid on the XZ-axis when `true`.
