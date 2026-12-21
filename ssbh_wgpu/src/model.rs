@@ -54,7 +54,7 @@ pub struct RenderModel {
     default_material_data: Material,
     pipelines: HashMap<PipelineKey, wgpu::RenderPipeline>,
     material_mask_pipeline_by_shader_label: HashMap<String, wgpu::RenderPipeline>,
-    textures: Vec<(String, wgpu::Texture, wgpu::TextureViewDimension)>,
+    textures: Vec<(String, wgpu::Texture)>,
 
     per_model_bind_group: crate::shader::model::bind_groups::BindGroup1,
     per_object_buffer: wgpu::Buffer,
@@ -149,14 +149,11 @@ impl RenderModel {
     }
 
     /// Finds the texture with the given `file_name`.
-    pub fn get_texture(
-        &self,
-        file_name: &str,
-    ) -> Option<(&wgpu::Texture, &wgpu::TextureViewDimension)> {
+    pub fn get_texture(&self, file_name: &str) -> Option<&wgpu::Texture> {
         self.textures
             .iter()
-            .find(|(f, _, _)| f == file_name)
-            .map(|(_, t, d)| (t, d))
+            .find(|(f, _)| f == file_name)
+            .map(|(_, t)| t)
     }
 
     /// Reassign the mesh materials based on `modl`.

@@ -494,8 +494,8 @@ impl SsbhRenderer {
         nutexb: &NutexbFile,
     ) {
         // TODO: Return or log errors?
-        if let Ok((texture, dim)) = nutexb_wgpu::create_texture(nutexb, device, queue)
-            && dim == wgpu::TextureViewDimension::D3
+        if let Ok(texture) = nutexb_wgpu::create_texture(nutexb, device, queue)
+            && texture.dimension() == wgpu::TextureDimension::D3
         {
             let color_lut = TextureSamplerView {
                 view: texture.create_view(&wgpu::TextureViewDescriptor::default()),

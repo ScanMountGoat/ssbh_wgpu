@@ -14,8 +14,8 @@ use wgpu::SamplerDescriptor;
 pub fn material_uniforms_bind_group(
     material: &ssbh_data::matl_data::MatlEntryData,
     device: &wgpu::Device,
-    textures: &[(String, wgpu::Texture, wgpu::TextureViewDimension)],
-    default_textures: &[(String, wgpu::Texture, wgpu::TextureViewDimension)],
+    textures: &[(String, wgpu::Texture)],
+    default_textures: &[(String, wgpu::Texture)],
     uniforms_buffer: &wgpu::Buffer, // TODO: Just return this?
 ) -> crate::shader::model::bind_groups::BindGroup2 {
     // TODO: Do all 2D textures default to white if the path isn't correct?
@@ -107,7 +107,7 @@ pub fn material_uniforms_bind_group(
 
 pub fn default_material_uniforms_bind_group(
     device: &wgpu::Device,
-    default_textures: &[(String, wgpu::Texture, wgpu::TextureViewDimension)],
+    default_textures: &[(String, wgpu::Texture)],
     uniforms_buffer: &wgpu::Buffer,
 ) -> crate::shader::model::bind_groups::BindGroup2 {
     let default_black = &default_textures
@@ -115,7 +115,7 @@ pub fn default_material_uniforms_bind_group(
         .find(|d| d.0 == "/common/shader/sfxpbs/default_black")
         .unwrap();
     let default_white = default_black.1.create_view(&wgpu::TextureViewDescriptor {
-        dimension: Some(default_black.2),
+        dimension: Some(wgpu::TextureViewDimension::D2),
         ..Default::default()
     });
 
@@ -124,7 +124,7 @@ pub fn default_material_uniforms_bind_group(
         .find(|d| d.0 == "#replace_cubemap")
         .unwrap();
     let default_cube = default_cube.1.create_view(&wgpu::TextureViewDescriptor {
-        dimension: Some(default_cube.2),
+        dimension: Some(wgpu::TextureViewDimension::Cube),
         ..Default::default()
     });
 

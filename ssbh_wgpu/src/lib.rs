@@ -1,6 +1,7 @@
 use bytemuck::Pod;
 use encase::{ShaderSize, ShaderType, StorageBuffer, internal::WriteInto};
 use model::pipeline::PipelineData;
+use nutexb_wgpu::texture_view_dimension;
 use rayon::prelude::*;
 use ssbh_data::prelude::*;
 use std::{
@@ -66,7 +67,7 @@ pub const REQUIRED_LIMITS: wgpu::Limits = wgpu::Limits {
 // TODO: Better name?
 pub struct SharedRenderData {
     pipeline_data: PipelineData,
-    default_textures: Vec<(String, wgpu::Texture, wgpu::TextureViewDimension)>,
+    default_textures: Vec<(String, wgpu::Texture)>,
     database: ShaderDatabase,
 }
 
@@ -79,7 +80,7 @@ impl SharedRenderData {
         }
     }
 
-    pub fn default_textures(&self) -> &[(String, wgpu::Texture, wgpu::TextureViewDimension)] {
+    pub fn default_textures(&self) -> &[(String, wgpu::Texture)] {
         &self.default_textures
     }
 
@@ -99,12 +100,12 @@ impl SharedRenderData {
         nutexb: &NutexbFile,
     ) {
         // TODO: Return errors.
-        if let Some((_, texture, _)) = self
+        if let Some((_, texture)) = self
             .default_textures
             .iter_mut()
-            .find(|(name, _, _)| name == "#replace_cubemap")
-            && let Ok((new_texture, wgpu::TextureViewDimension::Cube)) =
-                nutexb_wgpu::create_texture(nutexb, device, queue)
+            .find(|(name, _)| name == "#replace_cubemap")
+            && let Ok(new_texture) = nutexb_wgpu::create_texture(nutexb, device, queue)
+            && texture_view_dimension(&new_texture) == wgpu::TextureViewDimension::Cube
         {
             *texture = new_texture;
         }
@@ -112,10 +113,10 @@ impl SharedRenderData {
 
     /// Resets the default texture for `#replace_cubemap` to its default value.
     pub fn reset_stage_cube_map(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
-        if let Some((_, texture, _)) = self
+        if let Some((_, texture)) = self
             .default_textures
             .iter_mut()
-            .find(|(name, _, _)| name == "#replace_cubemap")
+            .find(|(name, _)| name == "#replace_cubemap")
         {
             let (new_texture, _) = load_default_spec_cube(device, queue);
             *texture = new_texture;

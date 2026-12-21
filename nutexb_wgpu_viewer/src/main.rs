@@ -69,8 +69,7 @@ impl State {
         let nutexb = NutexbFile::read_from_file(path)?;
         println!("Load Nutexb: {:?}", start.elapsed());
 
-        // TODO: Use the dim to handle rendering 3d and cube map textures.
-        let (texture, dim) = nutexb_wgpu::create_texture(&nutexb, &device, &queue)?;
+        let texture = nutexb_wgpu::create_texture(&nutexb, &device, &queue)?;
 
         let mut renderer = TextureRenderer::new(&device, &queue, surface_format);
         let settings = RenderSettings {
@@ -88,7 +87,6 @@ impl State {
             &device,
             &queue,
             &texture,
-            dim,
             (
                 nutexb.footer.width,
                 nutexb.footer.height,
@@ -100,12 +98,10 @@ impl State {
         );
         println!("Render to RGBA: {:?}", start.elapsed());
 
-        // The RGBA texture is always 2D.
         renderer.update(
             &device,
             &queue,
             &rgba_texture,
-            wgpu::TextureViewDimension::D2,
             (nutexb.footer.width, nutexb.footer.height, 1),
             &settings,
         );

@@ -101,7 +101,7 @@ pub fn create_texture(
     nutexb: &NutexbFile,
     device: &wgpu::Device,
     queue: &wgpu::Queue,
-) -> Result<(wgpu::Texture, wgpu::TextureViewDimension), CreateTextureError> {
+) -> Result<wgpu::Texture, CreateTextureError> {
     let size = wgpu::Extent3d {
         width: nutexb.footer.width,
         height: nutexb.footer.height,
@@ -200,17 +200,7 @@ pub fn create_texture(
         &data,
     );
 
-    // Return the dimensions since this isn't accessible from the texture itself.
-    // TODO: Are there other dimensions for nutexb?
-    let dim = if nutexb.footer.depth > 1 {
-        wgpu::TextureViewDimension::D3
-    } else if nutexb.footer.layer_count == 6 {
-        wgpu::TextureViewDimension::Cube
-    } else {
-        wgpu::TextureViewDimension::D2
-    };
-
-    Ok((texture, dim))
+    Ok(texture)
 }
 
 fn wgpu_format(format: nutexb::NutexbFormat) -> wgpu::TextureFormat {
@@ -313,20 +303,12 @@ impl TextureRenderer {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         texture: &wgpu::Texture,
-        texture_dimension: wgpu::TextureViewDimension,
         texture_size: (u32, u32, u32),
         settings: &RenderSettings,
     ) {
         // The renderer takes an existing render pass for easier integration.
         // Store and update state in self to work around the lifetime requirements.
-        let bind_group = self.create_bind_group(
-            device,
-            queue,
-            texture,
-            texture_dimension,
-            texture_size,
-            settings,
-        );
+        let bind_group = self.create_bind_group(device, queue, texture, texture_size, settings);
         self.bindgroup = Some(bind_group);
     }
 
@@ -341,21 +323,14 @@ impl TextureRenderer {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         texture: &wgpu::Texture,
-        texture_dimension: wgpu::TextureViewDimension,
         texture_size: (u32, u32, u32),
         render_width: u32,
         render_height: u32,
         settings: &RenderSettings,
     ) -> wgpu::Texture {
         // TODO: Is this more efficient using compute shaders?
-        let texture_bind_group = self.create_bind_group(
-            device,
-            queue,
-            texture,
-            texture_dimension,
-            texture_size,
-            settings,
-        );
+        let texture_bind_group =
+            self.create_bind_group(device, queue, texture, texture_size, settings);
 
         // TODO: Support 3D.
         let rgba_texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -420,10 +395,11 @@ impl TextureRenderer {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         texture: &wgpu::Texture,
-        dimension: wgpu::TextureViewDimension,
         size: (u32, u32, u32),
         settings: &RenderSettings,
     ) -> BindGroup0 {
+        let dimension = texture_view_dimension(texture);
+
         // TODO: How to switch bind groups based on the dimensions?
         // Remove the sRGB suffix to match the Rgba8Unorm output format.
         // This avoid sRGB textures rendering darker than intended in thumbnails.
@@ -461,6 +437,18 @@ impl TextureRenderer {
                 render_settings: self.settings_buffer.as_entire_buffer_binding(),
             },
         )
+    }
+}
+
+/// Infer the [TextureViewDimension] by assuming that there are no array textures.
+pub fn texture_view_dimension(texture: &wgpu::Texture) -> TextureViewDimension {
+    if texture.dimension() == wgpu::TextureDimension::D3 {
+        wgpu::TextureViewDimension::D3
+    } else if texture.depth_or_array_layers() == 6 {
+        // Assume no 2D array textures.
+        wgpu::TextureViewDimension::Cube
+    } else {
+        wgpu::TextureViewDimension::D2
     }
 }
 

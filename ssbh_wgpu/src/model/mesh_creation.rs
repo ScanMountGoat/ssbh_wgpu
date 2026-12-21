@@ -72,7 +72,7 @@ struct RenderMeshData {
     metamon_material_by_label: HashMap<String, Material>,
     light_material_by_label: HashMap<String, Material>,
     dark_material_by_label: HashMap<String, Material>,
-    textures: Vec<(String, wgpu::Texture, wgpu::TextureViewDimension)>,
+    textures: Vec<(String, wgpu::Texture)>,
     pipelines: HashMap<PipelineKey, wgpu::RenderPipeline>,
     material_mask_pipeline_by_shader_label: HashMap<String, wgpu::RenderPipeline>,
     buffer_data: CombinedMeshBuffers,
@@ -488,15 +488,15 @@ impl<'a> RenderMeshSharedData<'a> {
         &self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-    ) -> Vec<(String, wgpu::Texture, wgpu::TextureViewDimension)> {
+    ) -> Vec<(String, wgpu::Texture)> {
         self.nutexbs
             .iter()
             .filter_map(|(name, nutexb)| {
                 let nutexb = nutexb.as_ref()?;
-                let (texture, dim) = nutexb_wgpu::create_texture(nutexb, device, queue)
+                let texture = nutexb_wgpu::create_texture(nutexb, device, queue)
                     .inspect_err(|e| error!("Failed to create nutexb texture {}: {}", name, e))
                     .ok()?;
-                Some((name.clone(), texture, dim))
+                Some((name.clone(), texture))
             })
             .collect()
     }
@@ -690,7 +690,7 @@ fn create_materials(
     device: &wgpu::Device,
     matl: Option<&MatlData>,
     shared_data: &SharedRenderData,
-    textures: &[(String, wgpu::Texture, wgpu::TextureViewDimension)],
+    textures: &[(String, wgpu::Texture)],
 ) -> HashMap<String, Material> {
     matl.map(|matl| {
         matl.entries
@@ -721,7 +721,7 @@ fn bone_bind_group1(
 pub fn material_data(
     device: &wgpu::Device,
     material: &MatlEntryData,
-    textures: &[(String, wgpu::Texture, wgpu::TextureViewDimension)],
+    textures: &[(String, wgpu::Texture)],
     shared_data: &SharedRenderData,
 ) -> Material {
     let uniforms_buffer = uniforms_buffer(material, device, &shared_data.database);

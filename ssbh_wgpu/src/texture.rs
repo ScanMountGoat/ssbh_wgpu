@@ -1,4 +1,5 @@
 use image::EncodableLayout;
+use nutexb_wgpu::texture_view_dimension;
 use ssbh_data::matl_data::{ParamId, SamplerData};
 use std::path::Path;
 use wgpu::{
@@ -24,16 +25,16 @@ pub struct TextureSamplerView {
 
 pub fn load_texture(
     material_path: &str,
-    textures: &[(String, Texture, TextureViewDimension)],
-    default_textures: &[(String, Texture, TextureViewDimension)],
-    dimension: TextureViewDimension,
+    textures: &[(String, Texture)],
+    default_textures: &[(String, Texture)],
+    required_dimension: TextureViewDimension,
 ) -> Result<TextureView, LoadTextureError> {
     // TODO: Handle relative paths like "../texture_001"?
     // This shouldn't require an actual file system for better portability.
-    let (_, t, d) = textures
+    let (_, t) = textures
         .iter()
         .chain(default_textures)
-        .find(|(p, _, _)| {
+        .find(|(p, _)| {
             Path::new(&p)
                 .with_extension("")
                 .as_os_str()
@@ -41,15 +42,17 @@ pub fn load_texture(
         })
         .ok_or(LoadTextureError::PathNotFound)?;
 
-    if *d == dimension {
+    let dimension = texture_view_dimension(t);
+
+    if dimension == required_dimension {
         Ok(t.create_view(&TextureViewDescriptor {
-            dimension: Some(*d),
+            dimension: Some(dimension),
             ..Default::default()
         }))
     } else {
         Err(LoadTextureError::DimensionMismatch {
-            expected: dimension,
-            actual: *d,
+            expected: required_dimension,
+            actual: dimension,
         })
     }
 }
@@ -153,16 +156,12 @@ pub fn load_default_lut(device: &Device, queue: &wgpu::Queue) -> TextureSamplerV
     TextureSamplerView { view, sampler }
 }
 
-pub fn create_default_textures(
-    device: &Device,
-    queue: &wgpu::Queue,
-) -> Vec<(String, Texture, TextureViewDimension)> {
+pub fn create_default_textures(device: &Device, queue: &wgpu::Queue) -> Vec<(String, Texture)> {
     // TODO: Return a dictionary?
     vec![
         (
             "#replace_cubemap".to_owned(),
             load_default_spec_cube(device, queue).0,
-            TextureViewDimension::Cube,
         ),
         solid_color_texture_2d(
             device,
@@ -275,7 +274,7 @@ pub fn solid_color_texture_2d(
     queue: &wgpu::Queue,
     color: [u8; 4],
     label: &str,
-) -> (String, Texture, TextureViewDimension) {
+) -> (String, Texture) {
     let texture_size = wgpu::Extent3d {
         width: 4,
         height: 4,
@@ -297,13 +296,10 @@ pub fn solid_color_texture_2d(
         bytemuck::cast_slice(&[color; 4 * 4]),
     );
 
-    (label.to_string(), texture, TextureViewDimension::D2)
+    (label.to_string(), texture)
 }
 
-pub fn default_diffuse2(
-    device: &Device,
-    queue: &wgpu::Queue,
-) -> (String, Texture, TextureViewDimension) {
+pub fn default_diffuse2(device: &Device, queue: &wgpu::Queue) -> (String, Texture) {
     let texture_size = wgpu::Extent3d {
         width: 8,
         height: 8,
@@ -330,7 +326,6 @@ pub fn default_diffuse2(
     (
         "/common/shader/sfxpbs/default_diffuse2".to_string(),
         texture,
-        TextureViewDimension::D2,
     )
 }
 
