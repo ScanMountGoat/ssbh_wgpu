@@ -245,7 +245,7 @@ fn write_texture(
                 )?;
             }
             _ => {
-                write_texture_inner(wgsl, &t.name, &t.texcoords, prefix, is_vertex)?;
+                write_texture_inner(wgsl, &t.name, &t.texcoords, t.level, prefix, is_vertex)?;
                 write_channel(wgsl, t.channel);
             }
         },
@@ -291,12 +291,12 @@ fn write_texture(
                 )?;
             }
             _ => {
-                write_texture_inner(wgsl, &t.name, &t.texcoords, prefix, is_vertex)?;
+                write_texture_inner(wgsl, &t.name, &t.texcoords, t.level, prefix, is_vertex)?;
                 write_channel(wgsl, t.channel);
             }
         },
         _ => {
-            write_texture_inner(wgsl, &t.name, &t.texcoords, prefix, is_vertex)?;
+            write_texture_inner(wgsl, &t.name, &t.texcoords, t.level, prefix, is_vertex)?;
             write_channel(wgsl, t.channel);
         }
     }
@@ -313,7 +313,7 @@ fn write_texture_or_default(
     is_vertex: bool,
 ) -> Option<()> {
     write!(wgsl, "select({default_value}, ").unwrap();
-    write_texture_inner(wgsl, &t.name, &t.texcoords, prefix, is_vertex)?;
+    write_texture_inner(wgsl, &t.name, &t.texcoords, t.level, prefix, is_vertex)?;
     write_channel(wgsl, t.channel);
     write!(wgsl, ", {toggle} != 0u)").unwrap();
     Some(())
@@ -323,6 +323,7 @@ fn write_texture_inner(
     wgsl: &mut String,
     name: &str,
     texcoords: &[usize],
+    level: Option<usize>,
     prefix: &str,
     is_vertex: bool,
 ) -> Option<()> {
@@ -335,6 +336,7 @@ fn write_texture_inner(
                 "texture_shadow",
                 "default_sampler",
                 texcoords,
+                level,
                 prefix,
                 is_vertex,
             )
@@ -354,6 +356,7 @@ fn write_texture_inner(
             &name.to_snake(),
             &name.to_snake().replace("texture", "sampler"),
             texcoords,
+            level,
             prefix,
             is_vertex,
         ),
@@ -365,14 +368,21 @@ fn write_sampler_2d_or_cube(
     name: &str,
     sampler: &str,
     texcoords: &[usize],
+    level: Option<usize>,
     prefix: &str,
     is_vertex: bool,
 ) -> Option<()> {
     match texcoords {
-        [u, v] => write_sampler_2d(wgsl, name, sampler, *u, *v, prefix, is_vertex),
+        [u, v] => write_sampler_2d(wgsl, name, sampler, *u, *v, level, prefix, is_vertex),
         [u, v, w] => {
             // Assume 3D textures aren't used, so UVW coordinates should always be a cube map.
-            if is_vertex {
+            if let Some(level) = level {
+                write!(
+                    wgsl,
+                    "textureSampleLevel({name}, {sampler}, vec3({prefix}{u}, {prefix}{v}, {prefix}{w}), {prefix}{level})",
+                )
+                .unwrap();
+            } else if is_vertex {
                 write!(
                     wgsl,
                     "textureSampleLevel({name}, {sampler}, vec3({prefix}{u}, {prefix}{v}, {prefix}{w}), 0.0)",
@@ -397,11 +407,18 @@ fn write_sampler_2d(
     sampler: &str,
     u: usize,
     v: usize,
+    level: Option<usize>,
     prefix: &str,
     is_vertex: bool,
 ) -> Option<()> {
     // TODO: differentiate between texture functions in the database itself.
-    if is_vertex {
+    if let Some(level) = level {
+        write!(
+            wgsl,
+            "textureSampleLevel({name}, {sampler}, vec2({prefix}{u}, {prefix}{v}), {prefix}{level})",
+        )
+        .unwrap();
+    } else if is_vertex {
         write!(
             wgsl,
             "textureSampleLevel({name}, {sampler}, vec2({prefix}{u}, {prefix}{v}), 0.0)",
